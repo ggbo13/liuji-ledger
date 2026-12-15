@@ -2,9 +2,15 @@
 
 用分类、账本和收支方式整理每一笔收入与支出，按统计图和日历回看记录。原生 Android 应用，默认中文、人民币，无账号、无广告、无云同步。
 
-[下载 1.1.19 APK](https://github.com/ggbo13/liuji-ledger/releases/download/v1.1.19/liuji-v1.1.19.apk) · [SHA-256 校验文件](https://github.com/ggbo13/liuji-ledger/releases/download/v1.1.19/liuji-v1.1.19.apk.sha256) · [版本说明](https://github.com/ggbo13/liuji-ledger/releases/tag/v1.1.19) · [安装与测试说明](docs/RELEASE_NOTES_1.1.19.md)
+[下载 1.1.20 APK](https://github.com/ggbo13/liuji-ledger/releases/download/v1.1.20/liuji-v1.1.20.apk) · [SHA-256 校验文件](https://github.com/ggbo13/liuji-ledger/releases/download/v1.1.20/liuji-v1.1.20.apk.sha256) · [版本说明](https://github.com/ggbo13/liuji-ledger/releases/tag/v1.1.20) · [安装与测试说明](docs/RELEASE_NOTES_1.1.20.md)
 
 最低支持 **Android 8.0**。已有用户请先导出完整备份，再覆盖安装；不要先卸载旧版。
+
+## 1.1.20 更新
+
+首页用随主题变化的账页封面突出本月结余，最近流水按日期分组。底栏切页时只显示选中项的图标、文字和顶部短线高亮。统计、日历与记账表单同步调整，窄屏或大字号下的金额更易读。
+
+如果你使用过「流迹预览」，正式版不会自动读取其中的账目。升级前请先查看[安装注意事项](docs/RELEASE_NOTES_1.1.20.md#安装与数据)。
 
 ## 功能
 
@@ -77,7 +83,7 @@ docs/              # 版本、验证与安装说明
 ```bash
 git clone https://github.com/ggbo13/liuji-ledger.git
 cd liuji-ledger
-git switch --detach v1.1.19
+git switch --detach v1.1.20
 
 # macOS / Linux
 ./gradlew :app:assembleDebug
@@ -95,7 +101,7 @@ Windows PowerShell 使用：
 
 Debug APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。Debug 默认签名与正式发布包不同，不能直接覆盖正式版；不要为安装 Debug 包而卸载日常使用的正式版。
 
-1.1.19 对应源码以 `v1.1.19` 标签为准。发布前建议导出完整备份；覆盖安装须继续使用原签名，不要卸载旧版。开发改动见 [PR #3](https://github.com/ggbo13/liuji-ledger/pull/3)，依赖1.1.17的 [PR #2](https://github.com/ggbo13/liuji-ledger/pull/2)。PR 不自动合并，默认分支的发布文档更新不等于已合并应用源码。
+1.1.20 对应源码见 [v1.1.20 标签](https://github.com/ggbo13/liuji-ledger/tree/v1.1.20)。发布前建议导出完整备份；覆盖安装须继续使用原签名，不要卸载旧版。前版改动见 [PR #3](https://github.com/ggbo13/liuji-ledger/pull/3)，依赖1.1.17的 [PR #2](https://github.com/ggbo13/liuji-ledger/pull/2)。PR 不自动合并，默认分支的发布文档更新不等于已合并应用源码。
 
 在独立测试设备或模拟器上运行仪器测试：
 
@@ -115,6 +121,8 @@ Debug APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。Debug 默认签�
 然后运行 `./gradlew :app:assembleRelease`；Windows 使用 `.\gradlew.bat :app:assembleRelease`。自有签名生成的包不能覆盖本项目 Releases 中使用原签名的安装包。不要把密码写入仓库或提交历史。
 
 ## 验证状态
+
+1.1.20 的构建、单元测试、模拟器实测及安装包校验记录见[本版安装与测试说明](docs/RELEASE_NOTES_1.1.20.md)与[GitHub Actions](https://github.com/ggbo13/liuji-ledger/actions/runs/49474022903)。
 
 1.1.19 于 2026-11-02 完成 Debug／原签名 Release 构建；两种变体各 115 项单元测试通过，API30、API36 各 205 项数据库及界面测试通过，均为 0 失败、0 错误、0 跳过。新增月总账单／年总账单的 Compose 入口、汇总、分类和点击编辑测试已实际执行；远端两种变体 Lint 均为 0 错误、21 条警告，同机一万笔合成账目性能任务通过。
 
