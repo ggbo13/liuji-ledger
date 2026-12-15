@@ -68,7 +68,7 @@ fun SettingsScreen(vm: LedgerViewModel, focusBudget:Boolean=false, onBudgetFocus
     ScreenColumn(visibleSection?:"设置",if(visibleSection==null)"把流迹调成你习惯的样子" else null){
         if(visibleSection!=null) TextButton(onClick={section=null}){Icon(Icons.Default.ChevronLeft,null);Text("返回设置")}
         if(visibleSection==null) {
-            GlassCard(Modifier.fillMaxWidth()) {
+            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                 SettingAction(Icons.Default.Palette,"外观"){section="外观"}
                 HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.35f))
                 SettingAction(Icons.Default.Book,"账本与收支方式"){section="账本与收支方式"}
@@ -178,7 +178,17 @@ private fun ThemeChoices(vm:LedgerViewModel) {
     }
 }
 
-@Composable private fun SettingAction(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String,enabled:Boolean=true,onClick:()->Unit){Row(Modifier.fillMaxWidth().clickable(enabled=enabled,onClick=onClick).padding(vertical=12.dp).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){Icon(icon,null);Text(label,Modifier.padding(start=14.dp).weight(1f));Icon(Icons.Default.ChevronRight,null)}}
+@Composable
+private fun SettingAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)
+        .heightIn(min = 68.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(40.dp).background(colors.primary.copy(alpha = .12f), MaterialTheme.shapes.small)
+            .padding(9.dp), tint = colors.primary)
+        Text(label, Modifier.padding(horizontal = 12.dp).weight(1f), fontWeight = FontWeight.Medium)
+        Icon(Icons.Default.ChevronRight, null, tint = colors.onSurfaceVariant)
+    }
+}
 
 @Composable
 private fun CategorySortCard(

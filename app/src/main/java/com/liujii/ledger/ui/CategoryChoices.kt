@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,6 +44,11 @@ internal fun CategoryChoices(
                     selected = selectedId == category.id,
                     onClick = { onSelected(category.id) },
                     enabled = enabled,
+                    shape = MaterialTheme.shapes.small,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
                     modifier = Modifier.widthIn(min = 48.dp, max = availableWidth).heightIn(min = 48.dp),
                     label = {
                         // Text 语义保留完整名称，省略号只影响单行绘制。

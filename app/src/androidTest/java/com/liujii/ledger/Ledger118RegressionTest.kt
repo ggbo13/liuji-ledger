@@ -41,14 +41,15 @@ class Ledger118RegressionTest {
         compose.onNodeWithText("近期账单：1").assertIsDisplayed()
     }
 
-    @Test fun rightToLeftBookmarkStaysBehindTheSelectedTab() {
-        var container=Color.Unspecified
+    @Test fun rightToLeftIndicatorMovesWithoutATabBackground() {
+        var primary = Color.Unspecified
+        var selected by mutableIntStateOf(0)
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl,LocalMotionEnabled provides false) {
                 MaterialTheme {
-                    container=MaterialTheme.colorScheme.primaryContainer
+                    primary = MaterialTheme.colorScheme.primary
                     Box(Modifier.width(320.dp).testTag("底栏")) {
-                        LedgerNavigation(listOf("首页","明细","统计","日历","设置").map{LedgerTab(it,Icons.Default.Home)},0,{})
+                        LedgerNavigation(listOf("首页","明细","统计","日历","设置").map{LedgerTab(it,Icons.Default.Home)}, selected) { selected = it }
                     }
                 }
             }
@@ -56,14 +57,23 @@ class Ledger118RegressionTest {
         val root=compose.onNodeWithTag("底栏")
         val home=compose.onNode(hasText("首页") and isSelectable()).assertIsSelected().fetchSemanticsNode().boundsInRoot
         val bounds=root.fetchSemanticsNode().boundsInRoot
-        val image=root.captureToImage()
-        val pixels=image.toPixelMap()
-        val x=(home.center.x-bounds.left).toInt().coerceIn(0,image.width-1)
-        // 在书签底部留白处取样，避开顶部标记、文字和图标。
-        val y=(home.bottom-bounds.top-4).toInt().coerceIn(0,image.height-1)
-        val actual=pixels[x,y]
+        val settings = compose.onNode(hasText("设置") and isSelectable())
+        val other = settings.fetchSemanticsNode().boundsInRoot
+        fun checkIndicator(onHome: Boolean) {
+            val pixels = root.captureToImage().toPixelMap()
+            val x = (home.center.x - bounds.left).toInt()
+            val x2 = (other.center.x - bounds.left).toInt()
+            // 取底部留白比较背景，再核对短线仅出现在选中项上方。
+            val y = (home.bottom - bounds.top - with(compose.density) { 3.dp.toPx() }).toInt()
+            val top = (home.top - bounds.top + with(compose.density) { 5.5.dp.toPx() }).toInt()
+            assertTrue("选中项不应有背景方框", close(pixels[x,y], pixels[x2,y]))
+            assertEquals(onHome, close(pixels[x,top], primary))
+            assertEquals(!onHome, close(pixels[x2,top], primary))
+        }
         assertTrue("首页在RTL应位于右侧",home.center.x>bounds.center.x)
-        assertTrue("高亮必须位于选中页签下方",close(actual,container))
+        checkIndicator(true)
+        settings.performClick().assertIsSelected()
+        checkIndicator(false)
     }
 
     @Test fun budgetActuallyDrawsTwentyTicksAndCorrectFivePercentBoundary() {

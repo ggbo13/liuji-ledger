@@ -35,6 +35,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -124,7 +125,7 @@ fun TransactionsScreen(vm: LedgerViewModel, onAddTransaction: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(top=22.dp)) {
         // 工具栏保留阅读边距，账目列表独立使用整屏宽度。
         Column(Modifier.fillMaxWidth().padding(horizontal=20.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("明细", style=MaterialTheme.typography.headlineMedium,modifier=Modifier.weight(1f));IconButton(onClick={
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("明细", style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));IconButton(onClick={
             if(!choosingCsvFile&&!vm.fileOperationInProgress.value) {
                 choosingCsvFile=true
                 csvFilter=CsvTransactionFilter(search,type,categoryId,accountId,paymentMethodFilterId,dateFilter,dateEnd)
@@ -139,14 +140,21 @@ fun TransactionsScreen(vm: LedgerViewModel, onAddTransaction: () -> Unit) {
             }
         },enabled=!fileOperationInProgress&&!choosingCsvFile){Icon(Icons.Default.IosShare,"导出筛选后的收支账目")};FilledIconButton(onClick=onAddTransaction,modifier=Modifier.size(48.dp),colors=IconButtonDefaults.filledIconButtonColors(containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary)){Icon(Icons.Default.Add,"记一笔")}}
         Spacer(Modifier.height(14.dp))
-        OutlinedTextField(search, {search=it}, Modifier.fillMaxWidth(), placeholder={Text("搜索备注、分类或收支方式")}, leadingIcon={Icon(Icons.Default.Search,null)}, singleLine=true, shape=MaterialTheme.shapes.large)
+        OutlinedTextField(search, {search=it}, Modifier.fillMaxWidth(), placeholder={Text("搜索备注、分类或收支方式")}, leadingIcon={Icon(Icons.Default.Search,null)},
+            singleLine=true, shape=MaterialTheme.shapes.medium,
+            colors=OutlinedTextFieldDefaults.colors(unfocusedContainerColor=MaterialTheme.colorScheme.surface,
+                focusedContainerColor=MaterialTheme.colorScheme.surface, unfocusedBorderColor=MaterialTheme.colorScheme.outlineVariant))
         Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
             val labels=listOfNotNull(type?.let{if(it==MoneyType.INCOME)"收入"else"支出"},dateFilter?.let{if(dateEnd!=null&&dateEnd!=it)"$it 至 $dateEnd" else it},categories.find{it.id==categoryId}?.name,accounts.find{it.id==accountId}?.name,paymentMethods.find{it.id==paymentMethodFilterId}?.name)
             Text(labels.joinToString(" · ").ifBlank{"全部收支"},modifier=Modifier.weight(1f),maxLines=2,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick={openSwipeId=null;showFilters=true}){Icon(Icons.Default.FilterList,null,Modifier.size(18.dp));Spacer(Modifier.width(4.dp));Text("筛选")}
             if(labels.isNotEmpty())TextButton(onClick={type=null;categoryId=null;accountId=null;paymentMethodFilterId=null;dateFilter=null;dateEnd=null}){Text("重置")}
         }
-        Row(Modifier.fillMaxWidth().padding(bottom=6.dp)) { Text("${entries.size} 笔", color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.weight(1f)); Text("净额 ${money(net)}") }
+        FlowRow(Modifier.fillMaxWidth().padding(bottom=12.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+            Text("${entries.size} 笔", color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("净额 ${money(net)}", fontWeight=FontWeight.SemiBold,
+                color=when { net>0 -> MaterialTheme.colorScheme.secondary; net<0 -> MaterialTheme.colorScheme.tertiary; else -> MaterialTheme.colorScheme.onSurface })
+        }
         }
         LazyColumn(Modifier.fillMaxSize(),state=listState,contentPadding=PaddingValues(bottom=116.dp)) {
             if(entries.isEmpty()) item { Box(Modifier.fillParentMaxSize(), contentAlignment=Alignment.Center) { Text("没有符合条件的账目", color=MaterialTheme.colorScheme.onSurfaceVariant) } }
@@ -336,13 +344,13 @@ private fun TransactionEditorForm(vm: LedgerViewModel, existing: TransactionRow?
     LaunchedEffect(submission.saved){if(submission.saved){reportSaved();onDismiss()}}
     LaunchedEffect(submission.error){submission.error?.let{error=it}}
     ModalBottomSheet(onDismissRequest=requestClose,sheetState=sheetState,
-        shape=RoundedCornerShape(topStart=10.dp,topEnd=24.dp),containerColor=MaterialTheme.colorScheme.surface) {
+        shape=RoundedCornerShape(topStart=24.dp,topEnd=24.dp),containerColor=MaterialTheme.colorScheme.surface) {
         BackHandler(!datePicker&&!confirmClose){requestClose()}
         Column(
             Modifier.fillMaxWidth().imePadding().verticalScroll(formScroll)
                 .padding(horizontal=22.dp).padding(bottom=24.dp)
         ) {
-            Text(if(existing==null||copyMode) "记一笔" else "编辑账目", style=MaterialTheme.typography.headlineSmall)
+            Text(if(existing==null||copyMode) "记一笔" else "编辑账目", style=MaterialTheme.typography.headlineSmall, fontWeight=FontWeight.Bold)
             Row(Modifier.fillMaxWidth().padding(top=8.dp,bottom=8.dp),horizontalArrangement=Arrangement.SpaceBetween){
                 Text("入账单",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("$date",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -362,7 +370,15 @@ private fun TransactionEditorForm(vm: LedgerViewModel, existing: TransactionRow?
                 SegmentedButton(type==MoneyType.EXPENSE,{type=MoneyType.EXPENSE},SegmentedButtonDefaults.itemShape(0,2),enabled=!saving){Text("支出")}
                 SegmentedButton(type==MoneyType.INCOME,{type=MoneyType.INCOME},SegmentedButtonDefaults.itemShape(1,2),enabled=!saving){Text("收入")}
             }
-            OutlinedTextField(amount,{amount=sanitizeMoneyInput(it)},Modifier.fillMaxWidth(),enabled=!saving,label={Text("金额")},prefix={Text("¥ ")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Decimal),textStyle=MaterialTheme.typography.headlineMedium,isError=amountError,supportingText=if(amountError){{Text("请输入大于 0 的金额，最多两位小数")}}else null)
+            val amountColor = if (type == MoneyType.INCOME) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
+            OutlinedTextField(amount,{amount=sanitizeMoneyInput(it)},Modifier.fillMaxWidth(),enabled=!saving,
+                label={Text("金额")},prefix={Text("¥ ")},singleLine=true,shape=MaterialTheme.shapes.medium,
+                keyboardOptions=KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Decimal),
+                colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=amountColor,focusedLabelColor=amountColor,
+                    unfocusedBorderColor=amountColor.copy(alpha=.45f),unfocusedContainerColor=amountColor.copy(alpha=.05f),
+                    focusedContainerColor=amountColor.copy(alpha=.05f)),
+                textStyle=MaterialTheme.typography.headlineMedium.copy(fontWeight=FontWeight.SemiBold,fontFeatureSettings="tnum"),
+                isError=amountError,supportingText=if(amountError){{Text("请输入大于 0 的金额，最多两位小数")}}else null)
             Text("分类", modifier=Modifier.padding(top=16.dp,bottom=8.dp))
             CategoryChoices(categories,type,categoryId,historicalCategoryId,enabled=!saving){categoryId=it}
             Text("账本", modifier=Modifier.padding(top=14.dp,bottom=8.dp))

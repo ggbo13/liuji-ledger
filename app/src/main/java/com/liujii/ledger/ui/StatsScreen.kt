@@ -95,19 +95,20 @@ fun StatsScreen(vm: LedgerViewModel, onAdd: (() -> Unit)? = null) {
     val previousIncome=previousSummary.incomeCents
     val previousExpense=previousSummary.expenseCents
     ScreenColumn("统计", "看清钱的来路与去处",onAdd=onAdd) {
-        Row(Modifier.fillMaxWidth().padding(bottom=12.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom=12.dp)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha=.85f), MaterialTheme.shapes.medium).padding(4.dp),
+            horizontalArrangement=Arrangement.spacedBy(4.dp)) {
             Period.entries.forEach { p ->
                 Surface(
                     selected=period==p,
                     onClick={period=p},
                     modifier=Modifier.weight(1f).heightIn(min=48.dp),
-                    shape=RoundedCornerShape(topStart=5.dp,topEnd=12.dp,bottomStart=5.dp,bottomEnd=5.dp),
-                    color=if(period==p)MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    contentColor=MaterialTheme.colorScheme.onSurface,
-                    border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant),
+                    shape=MaterialTheme.shapes.small,
+                    color=if(period==p)MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor=if(period==p)MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Box(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=12.dp),contentAlignment=Alignment.Center) {
-                        Text(p.label,maxLines=1,softWrap=false)
+                        Text(p.label,style=MaterialTheme.typography.labelLarge,fontWeight=if(period==p)FontWeight.Bold else FontWeight.Medium)
                     }
                 }
             }
@@ -194,14 +195,14 @@ internal fun StatementReportLinks(
     onMonthClick:()->Unit,
     onYearClick:()->Unit,
 ) {
-    GlassCard(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
         StatementReportLink(
             title="月总账单",
             subtitle="$monthLabel · 完整收支与全部流水",
             icon={Icon(Icons.AutoMirrored.Filled.ReceiptLong,null,Modifier.size(22.dp))},
             onClick=onMonthClick,
         )
-        HorizontalDivider(Modifier.padding(vertical=6.dp),color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.55f))
+        HorizontalDivider(Modifier.padding(start=54.dp),color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.45f))
         StatementReportLink(
             title="年总账单",
             subtitle="$yearLabel · 全年收支与分类汇总",
@@ -230,7 +231,7 @@ private fun StatementReportLink(
         }
         Column(Modifier.weight(1f).padding(horizontal=12.dp)) {
             Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-            Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(Icons.Default.ChevronRight,null,tint=MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -334,32 +335,34 @@ internal fun StatementReportContent(
             }
         }
         item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("收支总览",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    StatementMetric("收入",summary.incomeCents,MaterialTheme.colorScheme.secondary,Modifier.weight(1f))
-                    StatementMetric("支出",-summary.expenseCents,MaterialTheme.colorScheme.tertiary,Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Bottom) {
-                    StatementMetric(
-                        "结余",
-                        summary.incomeCents-summary.expenseCents,
-                        if(summary.incomeCents>=summary.expenseCents)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary,
-                        Modifier.weight(1f),
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text("账目笔数",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${summary.rows.size} 笔",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+            LedgerPaper(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("收支总览",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                        StatementMetric("收入",summary.incomeCents,MaterialTheme.colorScheme.secondary,Modifier.weight(1f))
+                        StatementMetric("支出",-summary.expenseCents,MaterialTheme.colorScheme.tertiary,Modifier.weight(1f))
                     }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.Bottom) {
+                        StatementMetric(
+                            "结余",
+                            summary.incomeCents-summary.expenseCents,
+                            if(summary.incomeCents>=summary.expenseCents)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary,
+                            Modifier.weight(1f),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text("账目笔数",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${summary.rows.size} 笔",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                        }
+                    }
+                    Text(
+                        "${range.start} 至 ${range.end}",
+                        style=MaterialTheme.typography.labelSmall,
+                        color=MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier=Modifier.padding(top=12.dp),
+                    )
                 }
-                Text(
-                    "${range.start} 至 ${range.end}",
-                    style=MaterialTheme.typography.labelSmall,
-                    color=MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier=Modifier.padding(top=12.dp),
-                )
             }
             Spacer(Modifier.height(18.dp))
         }
@@ -409,7 +412,7 @@ private fun StatementMetric(label:String,amount:Long,color:androidx.compose.ui.g
         Text(
             money(amount),
             color=color,
-            fontFamily=FontFamily.Monospace,
+            fontFamily=FontFamily.SansSerif,
             fontWeight=FontWeight.Bold,
             maxLines=1,
             softWrap=false,
@@ -491,7 +494,9 @@ internal fun StatisticsTrendChart(series:StatisticsChartSeries){
     val gridColor=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.45f)
     val cursorColor=MaterialTheme.colorScheme.onSurface.copy(alpha=.72f)
     // 游标每帧变化只绘制覆盖层；线段路径仅随数据、颜色或画布尺寸重建。
-    val cachedLines=remember(series,gridColor){Modifier.drawWithCache{
+    val incomeColor = MaterialTheme.colorScheme.secondary
+    val expenseColor = MaterialTheme.colorScheme.tertiary
+    val cachedLines=remember(series,gridColor,incomeColor,expenseColor){Modifier.drawWithCache{
         fun path(values:List<Long>)=Path().apply{values.forEachIndexed{i,v->
             val x=if(dates.size==1)size.width/2 else size.width*i/(dates.size-1).coerceAtLeast(1)
             val y=size.height-(v.toFloat()/max)*size.height*.9f
@@ -500,10 +505,10 @@ internal fun StatisticsTrendChart(series:StatisticsChartSeries){
         val incomePath=path(inc);val expensePath=path(exp)
         onDrawBehind{
             repeat(4){i->val y=size.height*i/3;drawLine(gridColor,Offset(0f,y),Offset(size.width,y),1.dp.toPx())}
-            drawPath(incomePath,Mint,style=Stroke(2.5.dp.toPx()));drawPath(expensePath,Coral,style=Stroke(2.5.dp.toPx()))
+            drawPath(incomePath,incomeColor,style=Stroke(2.5.dp.toPx()));drawPath(expensePath,expenseColor,style=Stroke(2.5.dp.toPx()))
             val radius=if(dates.size<16)3.dp.toPx() else 1.5.dp.toPx()
-            inc.forEachIndexed{i,v->drawCircle(Mint,radius,Offset(if(dates.size==1)size.width/2 else size.width*i/(dates.size-1).coerceAtLeast(1),size.height-v.toFloat()/max*size.height*.9f))}
-            exp.forEachIndexed{i,v->drawCircle(Coral,radius,Offset(if(dates.size==1)size.width/2 else size.width*i/(dates.size-1).coerceAtLeast(1),size.height-v.toFloat()/max*size.height*.9f))}
+            inc.forEachIndexed{i,v->drawCircle(incomeColor,radius,Offset(if(dates.size==1)size.width/2 else size.width*i/(dates.size-1).coerceAtLeast(1),size.height-v.toFloat()/max*size.height*.9f))}
+            exp.forEachIndexed{i,v->drawCircle(expenseColor,radius,Offset(if(dates.size==1)size.width/2 else size.width*i/(dates.size-1).coerceAtLeast(1),size.height-v.toFloat()/max*size.height*.9f))}
         }
     }}
     var selectedIndex by remember(series) { mutableStateOf<Int?>(null) }
@@ -542,7 +547,7 @@ internal fun StatisticsTrendChart(series:StatisticsChartSeries){
         Spacer(Modifier.matchParentSize().graphicsLayer().then(cachedLines))
         Canvas(Modifier.matchParentSize()){
             fun point(index:Int,value:Long)=Offset(if(dates.size==1)size.width/2 else size.width*index/dates.lastIndex,size.height-(value.toFloat()/max)*size.height*.9f)
-            selectedIndex?.let{i->val incomePoint=point(i,inc[i]);val expensePoint=point(i,exp[i]);drawLine(cursorColor,Offset(incomePoint.x,0f),Offset(incomePoint.x,size.height),1.5.dp.toPx());drawCircle(Mint,5.dp.toPx(),incomePoint);drawCircle(Coral,5.dp.toPx(),expensePoint)}
+            selectedIndex?.let{i->val incomePoint=point(i,inc[i]);val expensePoint=point(i,exp[i]);drawLine(cursorColor,Offset(incomePoint.x,0f),Offset(incomePoint.x,size.height),1.5.dp.toPx());drawCircle(incomeColor,5.dp.toPx(),incomePoint);drawCircle(expenseColor,5.dp.toPx(),expensePoint)}
         }
         }
         selectedIndex?.let{i->

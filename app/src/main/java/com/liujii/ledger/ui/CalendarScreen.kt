@@ -46,14 +46,23 @@ fun CalendarScreen(vm: LedgerViewModel, onAdd: (() -> Unit)? = null){
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(start=20.dp,end=20.dp,top=24.dp,bottom=100.dp)) {
         item(key="heading"){LedgerPageHeading("日历","按天回看收支节奏",onAdd);Spacer(Modifier.height(16.dp))}
         item(key="month"){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("${month.year} 年 ${month.monthValue} 月",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold);TextButton({month=YearMonth.from(today);selected=today}){Text("今天",maxLines=1)}}
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){IconButton({month=month.minusMonths(1);selected=month.atDay(1)}){Icon(Icons.Default.ChevronLeft,"上个月")};IconButton({month=month.plusMonths(1);selected=month.atDay(1)}){Icon(Icons.Default.ChevronRight,"下个月")}}
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                Text("${month.year} 年 ${month.monthValue} 月", style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.Bold)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({month=month.minusMonths(1);selected=month.atDay(1)}) { Icon(Icons.Default.ChevronLeft,"上个月") }
+                FilledTonalButton({month=YearMonth.from(today);selected=today},
+                    contentPadding = PaddingValues(horizontal = 12.dp)) { Text("今天",maxLines=1) }
+                IconButton({month=month.plusMonths(1);selected=month.atDay(1)}) { Icon(Icons.Default.ChevronRight,"下个月") }
+            }
+        }
         Spacer(Modifier.height(8.dp));GlassCard(Modifier.fillMaxWidth(),contentPadding=PaddingValues(horizontal=6.dp,vertical=12.dp)){
             CalendarMonthGrid(month,selected,totalsByDate,onSelect={selected=it})
         }
         }
         val selectedCount=selectedRows.size+selectedTransfers.size
-        item(key="day-heading"){Spacer(Modifier.height(24.dp));SectionHeader("${selected.monthValue} 月 ${selected.dayOfMonth} 日",if(selectedCount>0)"$selectedCount 笔" else null)}
+        item(key="day-heading"){Spacer(Modifier.height(20.dp));SectionHeader("${selected.monthValue} 月 ${selected.dayOfMonth} 日",if(selectedCount>0)"$selectedCount 笔" else null);Spacer(Modifier.height(10.dp))}
         if(selectedEntries.isEmpty())item(key="empty-day"){GlassCard(Modifier.fillMaxWidth()){Text("这一天还没有账目",color=MaterialTheme.colorScheme.onSurfaceVariant)}}
         itemsIndexed(selectedEntries,key={_,pair->when(val row=pair.second){is com.liujii.ledger.data.TransactionRow->"t${row.id}";is com.liujii.ledger.data.TransferRow->"f${row.id}";else->error("未知流水")}}){index,pair->
             val corner=20.dp
@@ -118,7 +127,9 @@ private fun CalendarDayCell(
     onClick: () -> Unit,
 ) {
     Column(
-        modifier.heightIn(min=80.dp).clip(RoundedCornerShape(12.dp)).semantics{contentDescription="${day}日，收入${money(incomeCents)}，支出${money(expenseCents)}${if(selected)"，已选中"else""}"}.clickable(onClick=onClick).padding(horizontal=1.dp, vertical=4.dp),
+        modifier.heightIn(min=76.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .09f) else Color.Transparent)
+            .semantics{contentDescription="${day}日，收入${money(incomeCents)}，支出${money(expenseCents)}${if(selected)"，已选中"else""}"}.clickable(onClick=onClick).padding(horizontal=1.dp, vertical=4.dp),
         horizontalAlignment=Alignment.CenterHorizontally,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {

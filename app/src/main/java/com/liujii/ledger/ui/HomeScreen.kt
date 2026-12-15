@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -140,8 +143,9 @@ private data class RecentMovement(val at:Long,val transaction:TransactionRow?,va
 
 @Composable
 internal fun CashTrail(values: List<Long>, compact: Boolean = false) {
-    val mint = Mint
-    val coral = Coral
+    val mint = MaterialTheme.colorScheme.secondary
+    val coral = MaterialTheme.colorScheme.tertiary
+    val accent = MaterialTheme.colorScheme.primary
     val trendColor = MaterialTheme.colorScheme.onSurfaceVariant
     val max = remember(values) { values.maxOfOrNull { kotlin.math.abs(it) }?.coerceAtLeast(1) ?: 1L }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
@@ -154,30 +158,54 @@ internal fun CashTrail(values: List<Long>, compact: Boolean = false) {
             Text("暂无每日收支数据", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        Canvas(Modifier.fillMaxWidth().height(if(compact)32.dp else 56.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(if(compact)40.dp else 56.dp)) {
             val path = Path()
-            values.forEachIndexed { i, value ->
-                val x = if(values.size == 1) size.width/2 else size.width*i/(values.size-1)
+            val radius = (if(compact)2.5.dp else 4.dp).toPx()
+            val baseline = size.height / 2
+            fun point(i: Int, value: Long): Offset {
+                val x = if(values.size == 1) size.width/2 else radius + (size.width - radius * 2)*i/(values.size-1)
                 val y = size.height/2 - (value.toFloat()/max)*size.height*.34f
-                if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
-                drawCircle(if(value>=0) mint else coral, (if(compact)2.dp else 4.dp).toPx(), Offset(x,y))
+                return Offset(x, y)
             }
-            if(values.size>1) drawPath(path, color=trendColor.copy(alpha=.8f), style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-            drawLine(trendColor.copy(alpha=.25f), Offset(0f,size.height/2), Offset(size.width,size.height/2), 1.dp.toPx())
+            drawLine(trendColor.copy(alpha=.28f), Offset(0f,baseline), Offset(size.width,baseline), 1.dp.toPx())
+            if (values.size > 1) {
+                values.forEachIndexed { i, value ->
+                    val (x, y) = point(i, value)
+                    if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
+                }
+                drawPath(path, color=accent.copy(alpha=.75f), style=Stroke(1.6.dp.toPx()))
+                path.lineTo(size.width - radius, baseline)
+                path.lineTo(radius, baseline)
+                path.close()
+                drawPath(path, color=accent.copy(alpha=.10f))
+            }
+            values.forEachIndexed { i, value ->
+                val color = when { value > 0 -> mint; value < 0 -> coral; else -> trendColor }
+                drawCircle(color, if (value == 0L) radius * .65f else radius, point(i, value))
+            }
         }
     }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        Text("● 收入较多", color=MaterialTheme.colorScheme.secondary, style=MaterialTheme.typography.labelSmall)
-        Text("● 支出较多", color=MaterialTheme.colorScheme.tertiary, style=MaterialTheme.typography.labelSmall)
-        Text("— 收支平衡线", color=trendColor, style=MaterialTheme.typography.labelSmall)
+    if (values.isNotEmpty()) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
+        TrailKey("收入较多", mint)
+        TrailKey("支出较多", coral)
+        TrailKey("收支平衡线", trendColor, line = true)
     }
 }
 
 @Composable
-fun TransactionCompact(t: com.liujii.ledger.data.TransactionRow, trailing: (@Composable () -> Unit)? = null) {
+private fun TrailKey(label: String, color: Color, line: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        val mark = if (line) Modifier.size(12.dp, 1.dp) else Modifier.size(6.dp)
+        Box(mark.background(color, CircleShape))
+        Text(label, color = color, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+fun TransactionCompact(t: com.liujii.ledger.data.TransactionRow, showDate: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
     val density=LocalDensity.current
     val amount=money(if(t.type==MoneyType.EXPENSE)-t.amountCents else t.amountCents,t.type==MoneyType.INCOME)
-    val amountStyle=MaterialTheme.typography.titleMedium.copy(fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Bold)
+    val amountStyle=MaterialTheme.typography.titleMedium.copy(fontFeatureSettings="tnum",fontWeight=FontWeight.SemiBold)
     val textMeasurer=rememberTextMeasurer()
     val amountWidth=remember(amount,amountStyle,density){textMeasurer.measure(amount,amountStyle,maxLines=1,softWrap=false).size.width}
     BoxWithConstraints(Modifier.fillMaxWidth().padding(end=16.dp)) {
@@ -185,11 +213,22 @@ fun TransactionCompact(t: com.liujii.ledger.data.TransactionRow, trailing: (@Com
     val amountContent:@Composable ()->Unit={
         Text(amount,color=if(t.type==MoneyType.INCOME)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary,style=amountStyle,softWrap=true,overflow=TextOverflow.Visible,textAlign=androidx.compose.ui.text.style.TextAlign.End)
     }
-    Row(Modifier.fillMaxWidth().padding(vertical=9.dp), verticalAlignment=Alignment.CenterVertically) {
-        Box(Modifier.width(5.dp).height(36.dp).background(Color(t.categoryColor),CircleShape))
+    Row(Modifier.fillMaxWidth().padding(vertical=10.dp), verticalAlignment=Alignment.CenterVertically) {
+        val marker = Color(t.categoryColor)
+        val colors = MaterialTheme.colorScheme
+        Box(Modifier.size(36.dp).background(lerp(colors.surface, marker, .18f), CircleShape),
+            contentAlignment = Alignment.Center) {
+            // 分类名称已在副标题中朗读，色标不重复播报。
+            val icon = t.categoryIcon.ifBlank { t.categoryName }.ifBlank { "·" }
+            Text(icon.substring(0, icon.offsetByCodePoints(0, 1)), Modifier.clearAndSetSemantics {},
+                color = lerp(colors.onSurface, marker, .28f), fontWeight = FontWeight.Bold,
+                fontSize = with(density) { 16.dp.toSp() }, maxLines = 1)
+        }
         Column(Modifier.weight(1f).padding(start=12.dp,end=if(stacked)0.dp else 12.dp)) {
-            Text(t.note.ifBlank { t.categoryName },maxLines=1,overflow=TextOverflow.Ellipsis)
-            Text("${t.categoryName} · ${t.paymentMethodName} · ${dateText(t.occurredAt)}",maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t.note.ifBlank { t.categoryName },fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
+            val detail = if (showDate) "${t.categoryName} · ${t.paymentMethodName} · ${dateText(t.occurredAt)}"
+                else if (t.note.isBlank()) t.paymentMethodName else "${t.categoryName} · ${t.paymentMethodName}"
+            Text(detail,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             // 大字体或大金额使用完整宽度，避免把名称挤掉或把金额截断。
             if(stacked)Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.End){amountContent()}
         }

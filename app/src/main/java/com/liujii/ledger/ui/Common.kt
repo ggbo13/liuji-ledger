@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
@@ -102,8 +103,8 @@ fun ScreenColumn(title: String, subtitle: String? = null, onAdd: (() -> Unit)? =
 
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(18.dp), content: @Composable ColumnScope.() -> Unit) {
-    val shape=RoundedCornerShape(topStart=8.dp,topEnd=20.dp,bottomEnd=20.dp,bottomStart=20.dp)
-    Column(modifier.clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha=.91f)).border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha=.40f), shape).padding(contentPadding)) {
+    val shape = MaterialTheme.shapes.large
+    Column(modifier.clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha=.96f)).border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha=.30f), shape).padding(contentPadding)) {
         // 半透明卡片同样要提供 onSurface，避免黑夜模式继承到默认黑色。
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             content()
@@ -213,10 +214,17 @@ fun TypeBadge(type: MoneyType) {
 }
 
 @Composable
-fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
+fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
         Text(title, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.SemiBold, modifier=Modifier.weight(1f))
-        if(action != null) TextButton(onClick=onAction) { Text(action) }
+        if (action != null && onAction != null) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(start = 8.dp)) {
+                Text(action)
+                Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp))
+            }
+        } else if (action != null) {
+            Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
